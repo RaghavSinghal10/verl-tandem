@@ -1,0 +1,43 @@
+# the tandem config extends default ppo_trainer.yaml
+
+hydra:
+  searchpath:
+    - file://verl/trainer/config
+
+defaults:
+  - ppo_trainer
+  - _self_
+
+actor_rollout_ref:
+  hybrid_engine: true
+
+  actor:
+    strategy: fsdp
+    fsdp_config:
+      model_dtype: bfloat16
+
+  rollout:
+    name: vllm
+    mode: async
+    temperature: 1.0
+    response_length: ${data.max_response_length}
+    do_sample: true
+    top_k: 0
+    top_p: 1.0
+
+  tandem:
+    model_path: null
+    trainable: false
+    strategy: bernoulli
+    strategy_kwargs:
+      p_primary: 0.5
+    loss_scope: own_tokens
+    fsdp_config:
+      param_offload: false
+      model_dtype: bfloat16
+    optim:
+      lr: 1e-6
+      weight_decay: 0.01
+
+algorithm:
+  adv_estimator: grpo
